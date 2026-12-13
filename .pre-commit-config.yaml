@@ -6,7 +6,7 @@ default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.3
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         args: [--fix]
@@ -28,7 +28,7 @@ repos:
         name: commitlint
         language: node
         additional_dependencies:
-          - "@commitlint/cli@21.2.4"
-          - "@commitlint/config-conventional@21.2.4"
+          - "@commitlint/cli@21.3.0"
+          - "@commitlint/config-conventional@21.3.0"
         entry: commitlint --edit
         stages: [commit-msg]
