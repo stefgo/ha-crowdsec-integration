@@ -12,4 +12,4 @@ Nothing inside an HTML comment is published.
 
 ### Translations
 
-The integration and its dashboard card are now available in Spanish.
+The integration and its dashboard card are now available in Spanish and Basque (Euskara).

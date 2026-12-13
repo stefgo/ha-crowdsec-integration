@@ -34,7 +34,10 @@ describe("languages", () => {
     expect(cardLanguage(hass("de-DE"))).toBe("de");
     expect(cardLanguage(hass("de"))).toBe("de");
     expect(cardLanguage(hass("es-ES"))).toBe("es");
+    expect(cardLanguage(hass("es-419"))).toBe("es");
     expect(cardLanguage(hass("es"))).toBe("es");
+    expect(cardLanguage(hass("eu-ES"))).toBe("eu");
+    expect(cardLanguage(hass("eu"))).toBe("eu");
   });
 
   it("falls back to English for anything it does not have", () => {
@@ -48,6 +51,7 @@ describe("localizer", () => {
     expect(createLocalizer(hass("de"))("action.unban")).toBe("Entsperren");
     expect(createLocalizer(hass("en"))("action.unban")).toBe("Unban");
     expect(createLocalizer(hass("es-ES"))("action.unban")).toBe("Desbloquear");
+    expect(createLocalizer(hass("eu-ES"))("action.unban")).toBe("Desblokeatu");
   });
 
   it("substitutes placeholders", () => {

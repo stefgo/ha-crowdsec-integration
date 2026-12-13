@@ -1,0 +1,245 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gehitu CrowdSec instantzia bat",
+        "description": "Home Assistant-ek instantziaren Prometheus metriken amaiera-puntua eta API lokala (LAPI) irakurtzen ditu. Makinaren kredentzialak `cscli machines add` komandoarekin erregistratutakoak dira.\n\n{error_detail}",
+        "data": {
+          "name": "Izena",
+          "metrics_url": "Metriken URLa",
+          "lapi_url": "LAPIaren URLa",
+          "machine_id": "Makinaren IDa",
+          "machine_password": "Makinaren pasahitza",
+          "bouncer_api_key": "Bouncer-aren API gakoa (aukerakoa)",
+          "verify_ssl": "Egiaztatu SSL ziurtagiria"
+        },
+        "data_description": {
+          "metrics_url": "Normalean http://HOST:6060/metrics",
+          "lapi_url": "Normalean http://HOST:8080",
+          "bouncer_api_key": "Txartelaren blokeo-taularako eta IP bilaketarako behar da: CrowdSec-ek bouncer-ei bakarrik ematen die erabakien zerrenda. Gako hori gabe, cs_active_decisions metrikaren kopurua baino ez dago erabilgarri."
+        }
+      },
+      "reconfigure": {
+        "title": "Berriro konfiguratu CrowdSec",
+        "description": "Aldatu instantzia honen helbideak edo kredentzialak. Utzi hutsik pasahitza eta bouncer-aren gakoa, gordetakoak mantentzeko.\n\n{error_detail}",
+        "data": {
+          "metrics_url": "Metriken URLa",
+          "lapi_url": "LAPIaren URLa",
+          "machine_id": "Makinaren IDa",
+          "machine_password": "Makinaren pasahitza (utzi hutsik mantentzeko)",
+          "bouncer_api_key": "Bouncer-aren API gakoa (utzi hutsik mantentzeko)",
+          "verify_ssl": "Egiaztatu SSL ziurtagiria"
+        },
+        "data_description": {
+          "bouncer_api_key": "Gehitu bat hemen blokeo-taula hutsik geratzen bada: CrowdSec-ek bouncer-ei bakarrik ematen die erabakien zerrenda."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Berriro autentifikatu CrowdSec",
+        "description": "LAPIak gordetako kredentzialak baztertu ditu.\n\n{error_detail}",
+        "data": {
+          "machine_id": "Makinaren IDa",
+          "machine_password": "Makinaren pasahitza",
+          "bouncer_api_key": "Bouncer-aren API gakoa (aukerakoa)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Ezin da instantziara iritsi. Egiaztatu URLak, ataka eta tunela.",
+      "invalid_auth": "LAPIak makinaren kredentzialak baztertu ditu. Egiaztatu makinaren IDa eta pasahitza, eta makina balioztatuta dagoen (cscli machines list).",
+      "invalid_auth_metrics": "Metriken amaiera-puntuak sarbidea ukatu du. Normalean ez du autentifikaziorik eskatzen; ziurrenik, aurrean dagoen proxy edo tunel batek eskatzen ditu kredentzialak.",
+      "invalid_auth_alerts": "Saioa ondo hasi da, baina LAPIak alerten kontsulta ukatzen du. Ikusi xehetasunak behean: 24h-ko alerta-sentsoreei bakarrik eragiten die.",
+      "invalid_auth_bouncer": "Bouncer-aren API gakoa baztertu da. Utzi eremua hutsik, horren ordez cs_active_decisions metrika erabiltzeko.",
+      "unknown": "Ustekabeko errorea; ikusi erregistroa."
+    },
+    "abort": {
+      "already_configured": "Instantzia hau dagoeneko konfiguratuta dago.",
+      "reauth_successful": "Berriro autentifikatu da.",
+      "reconfigure_successful": "Instantzia berriro konfiguratu da.",
+      "unique_id_mismatch": "Kredentzial hauek beste CrowdSec instantzia batenak dira."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "CrowdSec-en aukerak",
+        "data": {
+          "scan_interval": "Galdeketa-tartea (segundoak)",
+          "timeout": "Eskaeraren denbora-muga (segundoak)",
+          "parse_error_threshold": "Analisi-erroreen atalasea (%)",
+          "bouncer_idle_intervals": "Bouncer-kontsultarik gabeko tarteak, arazotzat jo aurretik",
+          "no_lines_intervals": "Erregistro-lerrorik gabeko tarteak, arazotzat jo aurretik",
+          "alerts_limit": "Alertak kontsultako (24h)",
+          "alerts_full_interval": "Alerten eguneratze osoa (segundoak)"
+        },
+        "data_description": {
+          "timeout": "Galdeketa-tartea baino txikiagoa izan behar du. Handitu balioa instantziarako sarbidea VPN edo proxy motel baten bidez egiten bada.",
+          "no_lines_intervals": "CrowdSec-ek erregistro-lerrorik prozesatu gabe zenbat ziklo egin ditzakeen jarraian, Egoera sentsoreak ikusgaitasunik ez duela adierazi aurretik. Jarduera gutxiko instantzia batek ziklo batzuk behar ditu; galdeketa-tarte lehenetsiarekin, ziklo batek minutu bat irauten du.",
+          "alerts_limit": "Alerta-kontsulta bakar baten tamaina. Muga horretara iristen bada, denbora-leihoa zatitu eta berriro kontsultatzen da, 24h-ko zenbakiak osorik egon daitezen. Balio oso altuek ziklo guztiak moteltzen dituzte.",
+          "alerts_full_interval": "Zenbatean behin eskuratzen den berriro 24h-ko leiho osoa. Bitartean, ziklo bakoitzak aurrekotik igarotako minutuak baino ez ditu eskatzen; beraz, blokeo berri bat berehala antzematen da hala ere. Ezarpen honek instantziak jasotzen duen karga baino ez du kontrolatzen."
+        }
+      }
+    },
+    "error": {
+      "timeout_too_long": "Denbora-mugak galdeketa-tartea baino txikiagoa izan behar du; bestela, galdeketa-zikloak gainjarri egiten dira.",
+      "full_interval_too_short": "Alerten eguneratze osoaren tarteak ezin du galdeketa-tartea baino laburragoa izan; bestela, ziklo bakoitza kontsulta osoa izango litzateke."
+    }
+  },
+  "issues": {
+    "decisions_unavailable": {
+      "title": "CrowdSec-ek ez du blokeo-zerrenda ematen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Gehitu bouncer API gako bat",
+            "description": "CrowdSec-ek bouncer-ei bakarrik ematen die erabakien zerrenda, eta \"{name}\" instantziarako ez dago bouncer API gakorik konfiguratuta. Sortu gako bat `cscli bouncers add homeassistant` komandoarekin eta itsatsi hemen; orduan, blokeo-taula eta IP bilaketa beteko dira.\n\n{error_detail}",
+            "data": {
+              "bouncer_api_key": "Bouncer-aren API gakoa"
+            }
+          }
+        },
+        "error": {
+          "cannot_connect": "Ezin da instantziara iritsi.",
+          "invalid_auth_bouncer": "CrowdSec-ek gako hau baztertu du."
+        },
+        "abort": {
+          "entry_not_found": "CrowdSec instantzia hau jada ez dago."
+        }
+      }
+    },
+    "alerts_truncated": {
+      "title": "CrowdSec-en 24h-ko zenbakiak ez daude osorik",
+      "description": "\"{name}\" instantziak kontsulta bakar batek itzultzen dituenak ({limit}) baino alerta gehiago jakinarazten ditu minutu batean. Denbora-leihoa zatitzeak ez du balio izan; beraz, \"Alertak 24h\", \"Blokeo berriak 24h\" eta sailkapenak moztuta daude. Handitu \"Alertak kontsultako\" integrazioaren aukeretan."
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "Ez da CrowdSec instantziarik aurkitu {entry_id} sarrerarako."
+    },
+    "entry_not_loaded": {
+      "message": "\"{name}\" CrowdSec instantzia ez dago kargatuta."
+    },
+    "invalid_duration": {
+      "message": "\"{duration}\" ez da blokeo-iraupen erabilgarria: {error}"
+    },
+    "invalid_ip": {
+      "message": "\"{ip}\" ez da baliozko IP helbide edo barruti bat."
+    },
+    "service_failed": {
+      "message": "CrowdSec-ek eskaera baztertu du: {error}"
+    }
+  },
+  "services": {
+    "ban_ip": {
+      "name": "Blokeatu IPa",
+      "description": "Blokeo-erabaki bat sortzen du IP helbide edo barruti baterako.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Instantzia",
+          "description": "Erabakia gehitzen zaion CrowdSec instantzia."
+        },
+        "ip": {
+          "name": "IP helbidea",
+          "description": "Helbide bakarra edo CIDR barrutia, adib. 192.0.2.10 edo 192.0.2.0/24."
+        },
+        "duration": {
+          "name": "Iraupena",
+          "description": "Blokeoak zenbat irauten duen, adib. 30m, 4h edo 1h30m. CrowdSec-ek ez du egun-unitaterik: erabili 168h, eta ez 7d."
+        },
+        "reason": {
+          "name": "Arrazoia",
+          "description": "Eszenatoki gisa erakusten da cscli decisions list komandoan."
+        }
+      }
+    },
+    "unban_ip": {
+      "name": "Desblokeatu IPa",
+      "description": "IP helbide edo barruti baten erabaki guztiak kentzen ditu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Instantzia",
+          "description": "Erabakiak kentzen zaizkion CrowdSec instantzia."
+        },
+        "ip": {
+          "name": "IP helbidea",
+          "description": "Helbide bakarra edo CIDR barrutia."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Freskatu",
+      "description": "Metrikak eta alertak berehala eskuratzen ditu, hurrengo tartea itxaron gabe.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Instantzia",
+          "description": "Kontsultatu beharreko CrowdSec instantzia."
+        }
+      }
+    }
+  },
+  "device": {
+    "bouncer": {
+      "name": "{instance} Bouncer {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "reachable": {
+        "name": "Eskuragarri"
+      },
+      "problem": {
+        "name": "Egoera"
+      }
+    },
+    "sensor": {
+      "scrape_duration": {
+        "name": "Bilketaren iraupena"
+      },
+      "last_restart": {
+        "name": "Azken berrabiaraztea"
+      },
+      "last_update": {
+        "name": "Azken eguneratzea"
+      },
+      "last_alert": {
+        "name": "Azken alerta"
+      },
+      "active_decisions": {
+        "name": "Erabaki aktiboak"
+      },
+      "new_bans_24h": {
+        "name": "Blokeo berriak 24h"
+      },
+      "unique_attackers_24h": {
+        "name": "Erasotzaile desberdinak 24h"
+      },
+      "top_scenario_24h": {
+        "name": "Eszenatoki nagusia 24h"
+      },
+      "top_country_24h": {
+        "name": "Herrialde nagusia 24h"
+      },
+      "top_attacker_24h": {
+        "name": "Erasotzaile nagusia 24h"
+      },
+      "active_buckets": {
+        "name": "Bucket aktiboak"
+      },
+      "lines_total": {
+        "name": "Prozesatutako lerroak"
+      },
+      "lines_per_minute": {
+        "name": "Lerroak minutuko"
+      },
+      "parse_error_rate": {
+        "name": "Analisi-erroreen tasa"
+      },
+      "bouncer_queries_per_minute": {
+        "name": "Bouncer-kontsultak minutuko"
+      },
+      "active_bouncers": {
+        "name": "Bouncer aktiboak"
+      }
+    }
+  }
+}
