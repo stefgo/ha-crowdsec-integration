@@ -9,3 +9,7 @@ dev keeps the text; the stable release from main empties this file again.
 
 Nothing inside an HTML comment is published.
 -->
+
+### Translations
+
+The integration and its dashboard card are now available in Basque (Euskara).

@@ -33,6 +33,8 @@ describe("languages", () => {
   it("maps a regional language onto its base table", () => {
     expect(cardLanguage(hass("de-DE"))).toBe("de");
     expect(cardLanguage(hass("de"))).toBe("de");
+    expect(cardLanguage(hass("eu-ES"))).toBe("eu");
+    expect(cardLanguage(hass("eu"))).toBe("eu");
   });
 
   it("falls back to English for anything it does not have", () => {
@@ -45,6 +47,7 @@ describe("localizer", () => {
   it("translates into the language of the user", () => {
     expect(createLocalizer(hass("de"))("action.unban")).toBe("Entsperren");
     expect(createLocalizer(hass("en"))("action.unban")).toBe("Unban");
+    expect(createLocalizer(hass("eu-ES"))("action.unban")).toBe("Desblokeatu");
   });
 
   it("substitutes placeholders", () => {

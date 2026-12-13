@@ -213,7 +213,7 @@ different fields, so `de ssh` finds the German SSH bruteforcers. The chips
 filter by status, type and scope, and *Unbannable* narrows the list to the
 rows the card can remove; column headers sort.
 
-The card speaks **German and English** and follows the language set in the
+The card speaks **German, English and Basque (Euskara)** and follows the language set in the
 Home Assistant profile; anything else falls back to English. Error messages
 from the integration are localised by their error code, so they also arrive in
 the user's language.
@@ -628,7 +628,7 @@ commands, the services, the repair flow and the diagnostics redaction.
 
 On the card side the search, filter and sort logic is tested with vitest,
 together with the paging of the WebSocket answers and the card's own
-translations — German and English have to carry the same keys and the same
+translations — all supported languages have to carry the same keys and the same
 placeholders. CI additionally runs `ruff`, `mypy`, `hassfest` and the HACS
 validation (see
 [.github/workflows/validate.yml](https://github.com/stefgo/ha-crowdsec-integration/blob/main/.github/workflows/validate.yml)).
