@@ -213,7 +213,7 @@ different fields, so `de ssh` finds the German SSH bruteforcers. The chips
 filter by status, type and scope, and *Unbannable* narrows the list to the
 rows the card can remove; column headers sort.
 
-The card speaks **German, English and Basque (Euskara)** and follows the language set in the
+The card speaks **German, English, Spanish and Basque (Euskara)** and follows the language set in the
 Home Assistant profile; anything else falls back to English. Error messages
 from the integration are localised by their error code, so they also arrive in
 the user's language.
