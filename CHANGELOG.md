@@ -8,6 +8,17 @@ An entry is put together by the release workflow: the text written by hand in
 are added to the release page and do not belong in an entry. The entries up to
 1.3.5 were written by hand as a whole.
 
+## [1.6.0](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.5.0...v1.6.0) (2026-12-13)
+
+### Translations
+
+The integration and its dashboard card are now available in Spanish and Basque (Euskara).
+
+### Features
+
+* add Basque (Euskara, eu) translation ([06d4a64](https://github.com/stefgo/ha-crowdsec-integration/commit/06d4a645e0109bde104fc2e660528792bef54b4a))
+* add Spanish (es) translation ([357f227](https://github.com/stefgo/ha-crowdsec-integration/commit/357f227c1db90cef2205f6a8e7dc6f6dbd5af560))
+
 ## [1.5.0](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.4.0...v1.5.0) (2026-11-03)
 
 ### Fixed
