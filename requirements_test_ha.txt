@@ -7,3 +7,7 @@ pytest-homeassistant-custom-component>=0.13.200
 # The integration depends on the frontend component (it serves its own card),
 # which refuses to set up without the frontend package.
 home-assistant-frontend
+# habluetooth 10 dropped recover_adapter, which the plugin's fixtures patch.
+# Remove once this is fixed:
+# https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/issues/263
+habluetooth<10
