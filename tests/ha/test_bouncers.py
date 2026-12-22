@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import TypedDict
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.helpers import device_registry as dr
@@ -14,6 +15,7 @@ from custom_components.crowdsec.const import (
     CONF_PARSE_ERROR_THRESHOLD,
     DOMAIN,
 )
+from custom_components.crowdsec.entity import bouncer_device_info
 from custom_components.crowdsec.metrics import MetricSet, parse_prometheus
 
 from .conftest import METRICS_TEXT
@@ -511,6 +513,50 @@ async def test_bouncer_registration_uses_current_device_api(
         assert bouncer_device(hass, entity_id).via_device_id == instance.id
     assert "DeviceInfo.keys()" not in caplog.text
     assert "deprecated `via_device`" not in caplog.text
+
+
+async def test_a_disabled_bouncer_uses_the_current_device_api(
+    hass, config_entry, fake_client, caplog
+):
+    """Its entity is never added, so only the setup itself registers its device."""
+    config_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "binary_sensor",
+        DOMAIN,
+        f"{config_entry.entry_id}_bouncer_fw",
+        config_entry=config_entry,
+        disabled_by=er.RegistryEntryDisabler.USER,
+        suggested_object_id="crowdsec_bouncer_fw",
+    )
+    fake_client.metrics_fn = lambda: per_bouncer_metrics({})
+
+    await setup(hass, config_entry, fake_client)
+
+    instance = instance_device(hass, config_entry)
+    assert bouncer_device(hass, FIREWALL).via_device_id == instance.id
+    assert registry.async_get(FIREWALL).disabled_by is er.RegistryEntryDisabler.USER
+    assert "DeviceInfo.keys()" not in caplog.text
+    assert "deprecated `via_device`" not in caplog.text
+
+
+def test_older_home_assistant_links_a_bouncer_by_identifier(config_entry, monkeypatch):
+    """Before 2026.8 there is no via_device_id, and DeviceInfo is a TypedDict."""
+
+    class OldDeviceInfo(TypedDict, total=False):
+        identifiers: set[tuple[str, str]]
+        manufacturer: str
+        model: str
+        translation_key: str
+        translation_placeholders: dict[str, str]
+        via_device: tuple[str, str]
+
+    monkeypatch.setattr("custom_components.crowdsec.entity.DeviceInfo", OldDeviceInfo)
+
+    info = bouncer_device_info(config_entry, "traefik", "instance-device-id")
+
+    assert info["via_device"] == (DOMAIN, config_entry.entry_id)
+    assert "via_device_id" not in info
 
 
 async def test_every_bouncer_is_a_device_of_its_own(hass, config_entry, fake_client):
