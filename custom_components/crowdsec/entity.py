@@ -16,16 +16,22 @@ def bouncer_device_identifier(entry_id: str, name: str) -> str:
     return f"{entry_id}{BOUNCER_UNIQUE_ID_INFIX}{name}"
 
 
-def bouncer_device_info(entry: ConfigEntry, name: str) -> DeviceInfo:
+def bouncer_device_info(entry: ConfigEntry, name: str, instance_id: str) -> DeviceInfo:
     """A bouncer is a device of its own, connected via its instance.
 
     That gives it a device page with "Delete", which is how a bouncer that is
     gone from CrowdSec is removed. The name carries the instance, so that the
     entity's name is the one it had while it hung off the instance's device.
     """
+    # Older Home Assistant versions only accept the instance's identifier.
+    via = (
+        {"via_device_id": instance_id}
+        if "via_device_id" in DeviceInfo.__annotations__
+        else {"via_device": (DOMAIN, entry.entry_id)}
+    )
     return DeviceInfo(
         identifiers={(DOMAIN, bouncer_device_identifier(entry.entry_id, name))},
-        via_device=(DOMAIN, entry.entry_id),
+        **via,
         manufacturer="CrowdSec",
         model="Bouncer",
         translation_key="bouncer",

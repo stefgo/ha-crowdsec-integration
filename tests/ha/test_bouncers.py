@@ -488,6 +488,31 @@ async def remove_device(hass, hass_ws_client, config_entry, device_id) -> bool:
     return response["success"]
 
 
+async def test_bouncer_registration_uses_current_device_api(
+    hass, config_entry, fake_client, caplog
+):
+    """Cover both a known bouncer at startup and one discovered later."""
+    config_entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "binary_sensor",
+        DOMAIN,
+        f"{config_entry.entry_id}_bouncer_traefik",
+        config_entry=config_entry,
+        suggested_object_id="crowdsec_bouncer_traefik",
+    )
+    counts = {"traefik": 1.0}
+    fake_client.metrics_fn = lambda: per_bouncer_metrics(counts)
+    coordinator = await setup(hass, config_entry, fake_client)
+    counts["fw"] = 1.0
+    await refresh(hass, coordinator)
+
+    instance = instance_device(hass, config_entry)
+    for entity_id in (TRAEFIK, FIREWALL):
+        assert bouncer_device(hass, entity_id).via_device_id == instance.id
+    assert "DeviceInfo.keys()" not in caplog.text
+    assert "deprecated `via_device`" not in caplog.text
+
+
 async def test_every_bouncer_is_a_device_of_its_own(hass, config_entry, fake_client):
     """Connected via the instance, and named as the entity was before."""
     counts = {"traefik": 1.0}
