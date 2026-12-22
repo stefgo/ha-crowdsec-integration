@@ -8,6 +8,17 @@ An entry is put together by the release workflow: the text written by hand in
 are added to the release page and do not belong in an entry. The entries up to
 1.3.5 were written by hand as a whole.
 
+## [1.6.1](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.6.0...v1.6.1) (2026-12-22)
+
+### Bouncer devices
+
+Home Assistant no longer logs deprecation warnings when CrowdSec registers
+bouncers at startup or discovers a new one.
+
+### Bug Fixes
+
+* Register bouncers with the current Home Assistant device API ([79a530f](https://github.com/stefgo/ha-crowdsec-integration/commit/79a530f1f2bdff8fccea3cccb4aa994ed0c10247))
+
 ## [1.6.0](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.5.0...v1.6.0) (2026-12-13)
 
 ### Translations
