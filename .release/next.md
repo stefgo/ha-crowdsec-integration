@@ -9,3 +9,8 @@ dev keeps the text; the stable release from main empties this file again.
 
 Nothing inside an HTML comment is published.
 -->
+
+### Bouncer devices
+
+Home Assistant no longer logs deprecation warnings when CrowdSec registers
+bouncers at startup or discovers a new one.

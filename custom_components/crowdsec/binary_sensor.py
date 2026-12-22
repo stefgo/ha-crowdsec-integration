@@ -17,7 +17,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .bouncers import BouncerStatus
-from .const import BOUNCER_UNIQUE_ID_INFIX
+from .const import BOUNCER_UNIQUE_ID_INFIX, DOMAIN
 from .coordinator import CrowdSecConfigEntry, CrowdSecCoordinator, CrowdSecData
 from .entity import CrowdSecEntity, bouncer_device_info
 
@@ -62,7 +62,12 @@ async def async_setup_entry(
     decisions, so their entities are added as the coordinator finds them.
     """
     coordinator = entry.runtime_data
-    _attach_bouncers_to_their_devices(hass, entry)
+    # The instance's entities may not have been added yet on first setup.
+    instance = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+    )
+    _attach_bouncers_to_their_devices(hass, entry, instance.id)
     async_add_entities(
         CrowdSecBinarySensor(coordinator, entry, description)
         for description in BINARY_SENSORS
@@ -80,7 +85,8 @@ async def async_setup_entry(
             return
         added.update(new)
         async_add_entities(
-            CrowdSecBouncerSensor(coordinator, entry, name, added) for name in new
+            CrowdSecBouncerSensor(coordinator, entry, name, added, instance.id)
+            for name in new
         )
 
     _add_new_bouncers()
@@ -88,7 +94,7 @@ async def async_setup_entry(
 
 
 def _attach_bouncers_to_their_devices(
-    hass: HomeAssistant, entry: CrowdSecConfigEntry
+    hass: HomeAssistant, entry: CrowdSecConfigEntry, instance_id: str
 ) -> None:
     """Move every known bouncer's entity onto the bouncer's own device.
 
@@ -103,9 +109,11 @@ def _attach_bouncers_to_their_devices(
     for item in er.async_entries_for_config_entry(entities, entry.entry_id):
         if item.domain != "binary_sensor" or not item.unique_id.startswith(prefix):
             continue
+        info = bouncer_device_info(entry, item.unique_id[len(prefix) :], instance_id)
+        # DeviceInfo was a TypedDict before it became a dataclass.
         device = devices.async_get_or_create(
             config_entry_id=entry.entry_id,
-            **bouncer_device_info(entry, item.unique_id[len(prefix) :]),
+            **(info.as_dict() if hasattr(info, "as_dict") else info),
         )
         if item.device_id != device.id:
             entities.async_update_entity(item.entity_id, device_id=device.id)
@@ -155,12 +163,13 @@ class CrowdSecBouncerSensor(CrowdSecEntity, BinarySensorEntity):
         entry: CrowdSecConfigEntry,
         name: str,
         added: set[str],
+        instance_id: str,
     ) -> None:
         super().__init__(
             coordinator,
             entry,
             BinarySensorEntityDescription(key=f"bouncer_{name}"),
-            bouncer_device_info(entry, name),
+            bouncer_device_info(entry, name, instance_id),
         )
         # The coordinator reads the bouncer's name back from this ID in the
         # entity registry.
