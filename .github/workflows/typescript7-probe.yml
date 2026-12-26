@@ -36,7 +36,11 @@ jobs:
     name: Can the card build with TypeScript 7?
     runs-on: ubuntu-latest
     steps:
+      # The npm packages installed below must not find a token on disk that may
+      # write issues; the last step gets it explicitly.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
