@@ -39,7 +39,7 @@ the coordinator or above.
 | `entity.py` | `CrowdSecEntity` — binds every entity to the config entry's device, a bouncer's to its own device (`bouncer_device_info`). |
 | `sensor.py`, `binary_sensor.py` | Description-driven platforms over `CrowdSecData`. The bouncer entities are added by a coordinator listener as bouncers turn up. |
 | `websocket_api.py` | `crowdsec/decisions/list\|delete`, `crowdsec/instances`, `crowdsec/ip/lookup\|ban`. The cards read from here rather than from entity attributes — a ban table would blow past attribute size limits and land in the recorder. Admin-only; deletes are restricted to local-origin decisions. |
-| `services.py`, `services.yaml` | `ban_ip`, `unban_ip`, `refresh`, all targeting a `config_entry_id`. |
+| `services.py`, `services.yaml` | `ban_ip`, `unban_ip`, `refresh`, all targeting a `config_entry_id`. The first two are admin-only, like the cards' commands. |
 | `config_flow.py` | Setup, reauth, reconfigure, options. `build_unique_id()` is shared with `async_migrate_entry` in `__init__.py` (v1 → v2 added the machine ID). |
 | `repairs.py` | Repair flows. `api.py` only sets flags (e.g. `decisions_need_bouncer_key`) and the coordinator raises the issue — that is what keeps `api.py` HA-free. |
 | `diagnostics.py` | Redacted dump of entry, raw metrics and last cycle. |

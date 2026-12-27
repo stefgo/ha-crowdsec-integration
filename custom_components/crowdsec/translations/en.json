@@ -132,7 +132,7 @@
   "services": {
     "ban_ip": {
       "name": "Ban IP",
-      "description": "Creates a ban decision for an IP address or range.",
+      "description": "Creates a ban decision for an IP address or range. Administrators only.",
       "fields": {
         "config_entry_id": {
           "name": "Instance",
@@ -154,7 +154,7 @@
     },
     "unban_ip": {
       "name": "Unban IP",
-      "description": "Removes all decisions for an IP address or range.",
+      "description": "Removes all decisions for an IP address or range. Administrators only.",
       "fields": {
         "config_entry_id": {
           "name": "Instance",

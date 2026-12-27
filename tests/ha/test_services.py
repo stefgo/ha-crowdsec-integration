@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.core import Context
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.crowdsec.api import CrowdSecConnectionError
@@ -208,3 +210,73 @@ async def test_refresh_triggers_a_cycle(hass, loaded_entry, fake_client):
     await hass.async_block_till_done()
 
     assert len(fake_client.alert_queries) > before
+
+
+# -- Permissions ------------------------------------------------------------
+
+TARGET = "192.0.2.55"
+
+
+@pytest.fixture
+async def ban_script(hass, loaded_entry):
+    """A script that bans, as a dashboard button would run it."""
+    action = {
+        "action": f"{DOMAIN}.{SERVICE_BAN_IP}",
+        "data": {"config_entry_id": loaded_entry.entry_id, "ip": TARGET},
+    }
+    assert await async_setup_component(
+        hass, "script", {"script": {"ban": {"sequence": [action]}}}
+    )
+
+
+@pytest.mark.parametrize("service", [SERVICE_BAN_IP, SERVICE_UNBAN_IP])
+async def test_only_administrators_ban_and_unban(
+    hass, loaded_entry, fake_client, hass_read_only_user, hass_admin_user, service
+):
+    data = {"config_entry_id": loaded_entry.entry_id, "ip": TARGET}
+
+    async def call_as(context):
+        await hass.services.async_call(
+            DOMAIN, service, data, blocking=True, context=context
+        )
+
+    with pytest.raises(Unauthorized):
+        await call_as(Context(user_id=hass_read_only_user.id))
+    assert fake_client.bans == []
+    assert fake_client.unbanned == []
+
+    await call_as(Context(user_id=hass_admin_user.id))
+    # An automation has no user.
+    await call_as(Context())
+    assert len(fake_client.bans) + len(fake_client.unbanned) == 2
+
+
+async def test_a_script_does_not_get_around_it(
+    hass, ban_script, fake_client, hass_read_only_user
+):
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            "script",
+            "ban",
+            blocking=True,
+            context=Context(user_id=hass_read_only_user.id),
+        )
+    assert fake_client.bans == []
+
+    await hass.services.async_call("script", "ban", blocking=True)
+    assert len(fake_client.bans) == 1
+
+
+async def test_everyone_may_refresh(
+    hass, loaded_entry, fake_client, hass_read_only_user
+):
+    asked = len(fake_client.alert_queries)
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_REFRESH,
+        {"config_entry_id": loaded_entry.entry_id},
+        blocking=True,
+        context=Context(user_id=hass_read_only_user.id),
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(fake_client.alert_queries) > asked

@@ -132,7 +132,7 @@
   "services": {
     "ban_ip": {
       "name": "IP bannen",
-      "description": "Legt eine Ban-Decision für eine IP-Adresse oder einen Bereich an.",
+      "description": "Legt eine Ban-Decision für eine IP-Adresse oder einen Bereich an. Nur für Administratoren.",
       "fields": {
         "config_entry_id": {
           "name": "Instanz",
@@ -154,7 +154,7 @@
     },
     "unban_ip": {
       "name": "Ban aufheben",
-      "description": "Löscht alle Decisions zu einer IP-Adresse oder einem Bereich.",
+      "description": "Löscht alle Decisions zu einer IP-Adresse oder einem Bereich. Nur für Administratoren.",
       "fields": {
         "config_entry_id": {
           "name": "Instanz",

@@ -344,6 +344,11 @@ there is no day unit, so a day is `24h`. After a ban
 and an unban the integration re-reads the ban table by itself; the sensors
 follow with the next poll.
 
+`ban_ip` and `unban_ip` are for administrators only, like the cards. An
+automation started by an event, a time or a state is not affected. A script
+counts as run by whoever started it, so a dashboard button that bans through a
+script works for administrators only.
+
 ```yaml
 action:
   - action: crowdsec.ban_ip

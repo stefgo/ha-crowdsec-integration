@@ -132,7 +132,7 @@
   "services": {
     "ban_ip": {
       "name": "Bloquear IP",
-      "description": "Crea una decisión de bloqueo para una dirección IP o un rango.",
+      "description": "Crea una decisión de bloqueo para una dirección IP o un rango. Solo para administradores.",
       "fields": {
         "config_entry_id": {
           "name": "Instancia",
@@ -154,7 +154,7 @@
     },
     "unban_ip": {
       "name": "Desbloquear IP",
-      "description": "Elimina todas las decisiones de una dirección IP o un rango.",
+      "description": "Elimina todas las decisiones de una dirección IP o un rango. Solo para administradores.",
       "fields": {
         "config_entry_id": {
           "name": "Instancia",

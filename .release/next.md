@@ -25,3 +25,10 @@ place of an answer, from a proxy for example, counts as a failed query.
 
 **Reachable** stays on as long as the metrics endpoint answers. If you have an
 alarm on it, add one on **Status**.
+
+### Only administrators can ban and unban
+
+The cards already required it; the actions `crowdsec.ban_ip` and
+`crowdsec.unban_ip` did not, so any signed-in user could call them. Automations
+keep working. **What to check:** a dashboard button that bans through a script
+now works for administrators only.

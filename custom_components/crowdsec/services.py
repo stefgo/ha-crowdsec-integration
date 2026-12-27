@@ -8,7 +8,6 @@ which one is meant.
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
@@ -16,6 +15,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import ConfigEntrySelector
+from homeassistant.helpers.service import async_register_admin_service
 
 from .api import CrowdSecAuthError, CrowdSecConnectionError
 from .const import (
@@ -149,13 +149,15 @@ def async_setup_services(hass: HomeAssistant) -> None:
         coordinator = _coordinator(hass, call)
         await coordinator.async_request_refresh()
 
-    services: dict[str, tuple[Any, vol.Schema]] = {
-        SERVICE_BAN_IP: (async_ban, BAN_SCHEMA),
-        SERVICE_UNBAN_IP: (async_unban, UNBAN_SCHEMA),
-        SERVICE_REFRESH: (async_refresh, REFRESH_SCHEMA),
-    }
-    for name, (handler, schema) in services.items():
-        hass.services.async_register(DOMAIN, name, handler, schema=schema)
+    # Like the cards' commands. An automation runs without a user and passes; a
+    # script carries the user who started it.
+    async_register_admin_service(hass, DOMAIN, SERVICE_BAN_IP, async_ban, BAN_SCHEMA)
+    async_register_admin_service(
+        hass, DOMAIN, SERVICE_UNBAN_IP, async_unban, UNBAN_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_REFRESH, async_refresh, schema=REFRESH_SCHEMA
+    )
 
 
 @callback

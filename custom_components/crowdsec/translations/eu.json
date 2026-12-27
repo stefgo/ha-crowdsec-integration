@@ -132,7 +132,7 @@
   "services": {
     "ban_ip": {
       "name": "Blokeatu IPa",
-      "description": "Blokeo-erabaki bat sortzen du IP helbide edo barruti baterako.",
+      "description": "Blokeo-erabaki bat sortzen du IP helbide edo barruti baterako. Administratzaileentzat bakarrik.",
       "fields": {
         "config_entry_id": {
           "name": "Instantzia",
@@ -154,7 +154,7 @@
     },
     "unban_ip": {
       "name": "Desblokeatu IPa",
-      "description": "IP helbide edo barruti baten erabaki guztiak kentzen ditu.",
+      "description": "IP helbide edo barruti baten erabaki guztiak kentzen ditu. Administratzaileentzat bakarrik.",
       "fields": {
         "config_entry_id": {
           "name": "Instantzia",
