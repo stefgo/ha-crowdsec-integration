@@ -351,6 +351,11 @@ class CrowdSecClient:
                 raise CrowdSecConnectionError(f"Timeout on LAPI {path}") from err
             except aiohttp.ClientError as err:
                 raise CrowdSecConnectionError(f"LAPI {path} failed: {err}") from err
+            except ValueError as err:
+                raise CrowdSecConnectionError(
+                    f"LAPI {path} did not return JSON — is that really "
+                    "CrowdSec answering and not a proxy?"
+                ) from err
 
         raise CrowdSecAuthError(f"LAPI denies {path}", endpoint)
 
@@ -608,6 +613,11 @@ class CrowdSecClient:
             raise CrowdSecConnectionError("Timeout on /v1/decisions") from err
         except aiohttp.ClientError as err:
             raise CrowdSecConnectionError(f"/v1/decisions failed: {err}") from err
+        except ValueError as err:
+            raise CrowdSecConnectionError(
+                "LAPI /v1/decisions did not return JSON — is that really "
+                "CrowdSec answering and not a proxy?"
+            ) from err
 
         if not data:
             return []

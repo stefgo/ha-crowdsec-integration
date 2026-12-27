@@ -24,6 +24,7 @@ from custom_components.crowdsec.const import (
     LOCAL_ORIGINS,
     MAX_DECISION_ROWS,
     PROBLEM_LOGIN_REJECTED,
+    PROBLEM_UPDATE_FAILED,
     SEVERITY_ERROR,
 )
 
@@ -146,13 +147,59 @@ async def test_a_connection_error_becomes_a_message_not_an_exception(
     assert data.problem is True
 
 
-async def test_an_unexpected_error_is_not_swallowed(hass, loaded_entry, fake_client):
-    """Anything unforeseen must not quietly pass as "not reachable"."""
-    coordinator = loaded_entry.runtime_data
+async def test_an_unexpected_error_is_not_swallowed(
+    hass, loaded_entry, fake_client, freezer, caplog
+):
+    """It used to stay in the log while every entity kept its last value."""
     fake_client.metrics_error = RuntimeError("bug")
+    await pass_interval(hass, freezer)
 
-    with pytest.raises(RuntimeError):
-        await coordinator._async_update_data()
+    assert "Unexpected error in the update cycle" in caplog.text
+    assert hass.states.get(REACHABLE).state == "unknown"
+    status = hass.states.get(STATUS)
+    assert status.state == "on"
+    assert "RuntimeError: bug" in status.attributes["reasons"][0]
+    assert [p["type"] for p in status.attributes["problems"]] == [PROBLEM_UPDATE_FAILED]
+    assert set(states_of(hass, METRICS_SENSORS + ALERT_SENSORS).values()) == {
+        "unavailable"
+    }
+    # The context stays.
+    assert hass.states.get("sensor.crowdsec_last_update").state != "unknown"
+
+    fake_client.metrics_error = None
+    await pass_interval(hass, freezer)
+
+    assert hass.states.get(REACHABLE).state == "on"
+    assert hass.states.get(STATUS).state == "off"
+    assert hass.states.get("sensor.crowdsec_active_decisions").state == "7"
+
+
+async def test_a_ban_does_not_cover_up_an_unexpected_error(
+    hass, loaded_entry, fake_client, freezer
+):
+    """It re-reads the table and publishes the data anew."""
+    fake_client.metrics_error = RuntimeError("bug")
+    await pass_interval(hass, freezer)
+
+    fake_client.decisions = [make_decision(1)]
+    await loaded_entry.runtime_data.async_refresh_decisions()
+    await hass.async_block_till_done()
+
+    assert len(loaded_entry.runtime_data.data.decisions) == 1
+    assert hass.states.get(STATUS).state == "on"
+    assert hass.states.get("sensor.crowdsec_active_decisions").state == "unavailable"
+
+
+async def test_an_unexpected_error_during_setup_is_tried_again(
+    hass, config_entry, fake_client
+):
+    fake_client.metrics_error = RuntimeError("bug")
+    config_entry.add_to_hass(hass)
+    with patch("custom_components.crowdsec.build_client", return_value=fake_client):
+        assert not await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
 
 
 async def test_a_failed_decision_query_keeps_the_previous_table(

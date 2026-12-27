@@ -26,7 +26,7 @@ from .entity import CrowdSecEntity, bouncer_device_info
 class CrowdSecBinarySensorDescription(BinarySensorEntityDescription):
     """Description with a value and an attribute function."""
 
-    value_fn: Callable[[CrowdSecData], bool]
+    value_fn: Callable[[CrowdSecData], bool | None]
     attrs_fn: Callable[[CrowdSecData], dict[str, Any]] | None = None
 
 
@@ -134,7 +134,7 @@ class CrowdSecBinarySensor(CrowdSecEntity, BinarySensorEntity):
         return self.coordinator.data is not None
 
     @property
-    def is_on(self) -> bool:
+    def is_on(self) -> bool | None:
         return self.entity_description.value_fn(self.data)
 
     @property

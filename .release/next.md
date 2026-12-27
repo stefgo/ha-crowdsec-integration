@@ -19,5 +19,9 @@ the integration was reloaded. Now **Status** turns on with the new reason
 goes on. Once the login works again, the integration recovers by itself within
 about five minutes.
 
+The same goes for an unexpected error during polling, which also used to leave
+all values as they were: it is now reported as `update-failed`. A web page in
+place of an answer, from a proxy for example, counts as a failed query.
+
 **Reachable** stays on as long as the metrics endpoint answers. If you have an
 alarm on it, add one on **Status**.

@@ -421,6 +421,7 @@ To adjust before use: the service name of the companion app in the notify group
 | `unreachable` | error | none of the three queries came through |
 | `login-rejected` | error | CrowdSec no longer accepts the machine's login. The other queries carry on, and the login is tried again at most every five minutes |
 | `query-failed` | warning | one or two of the queries failed — the text is the error |
+| `update-failed` | error | the cycle broke off with an unexpected error, which is also in the log. `Reachable` is then unknown and every measured value unavailable |
 | `no-log-lines` | error | no log lines were processed for the configured number of intervals although there were some before — CrowdSec is blind |
 | `parse-errors` | warning | the parse error rate is above the threshold — the log format no longer matches the parser |
 | `bouncer-idle` | error | a bouncer has not fetched decisions for N intervals — its decisions are not being enforced. One entry per bouncer, with its name in `bouncer` |

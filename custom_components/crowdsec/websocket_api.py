@@ -156,7 +156,7 @@ async def ws_decisions_list(
             "total": len(data.decisions),
             "offset": offset,
             "available": data.decisions_ok,
-            "reachable": data.reachable,
+            "reachable": bool(data.reachable),
             "alerts_truncated": data.alerts_truncated,
             # The table itself hit the row cap — there are more decisions than
             # are being kept, never mind paged.

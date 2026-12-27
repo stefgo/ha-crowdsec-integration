@@ -85,6 +85,7 @@ from .const import (
     PROBLEM_PARSE_ERRORS,
     PROBLEM_QUERY_FAILED,
     PROBLEM_UNREACHABLE,
+    PROBLEM_UPDATE_FAILED,
     SEVERITY_ERROR,
     SEVERITY_WARNING,
     TOP_SCENARIO_COUNT,
@@ -112,7 +113,8 @@ class CrowdSecData:
     # so this is *not* "everything worked" — one route refusing while the
     # others deliver says something about that route, not about the host being
     # gone. What failed is listed in ``errors`` and drives ``problem``.
-    reachable: bool = False
+    # ``None`` when the cycle broke off and nobody can tell.
+    reachable: bool | None = False
     errors: list[str] = field(default_factory=list)
     problem: bool = False
     problem_reasons: list[str] = field(default_factory=list)
@@ -298,6 +300,45 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
     # -- Update cycle -----------------------------------------------------
 
     async def _async_update_data(self) -> CrowdSecData:
+        """Run one cycle; one that breaks off becomes a problem, not a freeze.
+
+        Left to Home Assistant, an unexpected error only ends up in the log:
+        the data stays as it was, and with it every entity. During setup it
+        does belong there — the entry is then tried again.
+        """
+        try:
+            return await self._async_cycle()
+        except ConfigEntryAuthFailed:
+            raise
+        except Exception as err:
+            if self.data is None:
+                raise
+            _LOGGER.exception("Unexpected error in the update cycle")
+            return self._broken_cycle(self.data, err)
+
+    def _broken_cycle(self, previous: CrowdSecData, err: Exception) -> CrowdSecData:
+        """What is left to say when a cycle broke off: nothing but the error."""
+        self._rates.reset()
+        self._bouncers.reset()
+        text = f"Update failed unexpectedly: {type(err).__name__}: {err}"
+        problem = Problem(SEVERITY_ERROR, PROBLEM_UPDATE_FAILED, text)
+        return CrowdSecData(
+            reachable=None,
+            errors=[text],
+            problem=True,
+            problem_reasons=[text],
+            problems=self._problem_log.update([problem], datetime.now(UTC)),
+            last_restart=previous.last_restart,
+            last_update=previous.last_update,
+            last_alert=previous.last_alert,
+            decisions=previous.decisions,
+            decisions_truncated=previous.decisions_truncated,
+            per_bouncer=previous.per_bouncer,
+            bouncers=previous.bouncers,
+            version=previous.version,
+        )
+
+    async def _async_cycle(self) -> CrowdSecData:
         started = monotonic()
         previous = self.data
         data = CrowdSecData()
