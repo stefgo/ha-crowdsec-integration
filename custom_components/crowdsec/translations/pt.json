@@ -1,0 +1,245 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Adicionar uma instância do CrowdSec",
+        "description": "O Home Assistant lê o endpoint de métricas Prometheus e a API local (LAPI) da instância. As credenciais da máquina são as registadas com `cscli machines add`.\n\n{error_detail}",
+        "data": {
+          "name": "Nome",
+          "metrics_url": "URL das métricas",
+          "lapi_url": "URL da LAPI",
+          "machine_id": "ID da máquina",
+          "machine_password": "Palavra-passe da máquina",
+          "bouncer_api_key": "Chave de API do bouncer (opcional)",
+          "verify_ssl": "Verificar o certificado SSL"
+        },
+        "data_description": {
+          "metrics_url": "Normalmente http://HOST:6060/metrics",
+          "lapi_url": "Normalmente http://HOST:8080",
+          "bouncer_api_key": "Necessária para a tabela de bloqueios do cartão e para a pesquisa de IP — o CrowdSec só entrega a lista de decisões aos bouncers. Sem ela, só está disponível a contagem da métrica cs_active_decisions."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar o CrowdSec",
+        "description": "Altera os endereços ou as credenciais desta instância. Deixa a palavra-passe e a chave do bouncer vazias para manter as guardadas.\n\n{error_detail}",
+        "data": {
+          "metrics_url": "URL das métricas",
+          "lapi_url": "URL da LAPI",
+          "machine_id": "ID da máquina",
+          "machine_password": "Palavra-passe da máquina (deixa vazio para manter)",
+          "bouncer_api_key": "Chave de API do bouncer (deixa vazio para manter)",
+          "verify_ssl": "Verificar o certificado SSL"
+        },
+        "data_description": {
+          "bouncer_api_key": "Adiciona uma aqui se a tabela de bloqueios ficar vazia — o CrowdSec só entrega a lista de decisões aos bouncers."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Voltar a autenticar o CrowdSec",
+        "description": "A LAPI rejeitou as credenciais guardadas.\n\n{error_detail}",
+        "data": {
+          "machine_id": "ID da máquina",
+          "machine_password": "Palavra-passe da máquina",
+          "bouncer_api_key": "Chave de API do bouncer (opcional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Não é possível aceder à instância. Verifica os URLs, a porta e o túnel.",
+      "invalid_auth": "A LAPI rejeitou as credenciais da máquina. Verifica o ID e a palavra-passe da máquina e se a máquina está validada (cscli machines list).",
+      "invalid_auth_metrics": "O endpoint de métricas recusou o acesso. Normalmente não tem autenticação — é provável que um proxy ou túnel à frente dele esteja a pedir credenciais.",
+      "invalid_auth_alerts": "O início de sessão foi bem-sucedido, mas a LAPI recusa a consulta de alertas. Vê os detalhes abaixo — só os sensores de alertas de 24h são afetados.",
+      "invalid_auth_bouncer": "A chave de API do bouncer foi rejeitada. Deixa o campo vazio para usar antes a métrica cs_active_decisions.",
+      "unknown": "Erro inesperado, consulta o registo."
+    },
+    "abort": {
+      "already_configured": "Esta instância já está configurada.",
+      "reauth_successful": "A nova autenticação foi bem-sucedida.",
+      "reconfigure_successful": "A instância foi reconfigurada.",
+      "unique_id_mismatch": "Estas credenciais pertencem a outra instância do CrowdSec."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções do CrowdSec",
+        "data": {
+          "scan_interval": "Intervalo de consulta (segundos)",
+          "timeout": "Tempo limite do pedido (segundos)",
+          "parse_error_threshold": "Limite de erros de análise (%)",
+          "bouncer_idle_intervals": "Intervalos sem consultas de bouncers antes de haver um problema",
+          "no_lines_intervals": "Intervalos sem linhas de registo antes de haver um problema",
+          "alerts_limit": "Alertas por consulta (24h)",
+          "alerts_full_interval": "Atualização completa dos alertas (segundos)"
+        },
+        "data_description": {
+          "timeout": "Tem de ser inferior ao intervalo de consulta. Aumenta-o se aceder à instância por VPN ou por um proxy lento.",
+          "no_lines_intervals": "Quantos ciclos seguidos o CrowdSec pode passar sem processar linhas de registo antes de o Estado o indicar como cego. Uma instância calma precisa de alguns; com o intervalo de consulta predefinido, um ciclo é um minuto.",
+          "alerts_limit": "Tamanho de uma única consulta de alertas. Se for atingido, o período é dividido e consultado novamente, para os números de 24h ficarem completos. Valores muito altos tornam todos os ciclos mais lentos.",
+          "alerts_full_interval": "Com que frequência todo o período de 24h é obtido novamente. Entretanto, cada ciclo só pede os minutos desde o anterior, por isso um novo bloqueio continua a ser detetado de imediato — isto só controla a carga que a instância recebe."
+        }
+      }
+    },
+    "error": {
+      "timeout_too_long": "O tempo limite tem de ser inferior ao intervalo de consulta; caso contrário, os ciclos de consulta sobrepõem-se.",
+      "full_interval_too_short": "A atualização completa dos alertas não pode ser mais curta do que o intervalo de consulta — cada ciclo seria uma consulta completa."
+    }
+  },
+  "issues": {
+    "decisions_unavailable": {
+      "title": "O CrowdSec não está a entregar a lista de bloqueios",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Adicionar uma chave de API de bouncer",
+            "description": "O CrowdSec só entrega a lista de decisões aos bouncers, e não há nenhuma chave de API de bouncer configurada para a instância \"{name}\". Cria uma chave com `cscli bouncers add homeassistant` e cola-a aqui; a tabela de bloqueios e a pesquisa de IP passam então a ter dados.\n\n{error_detail}",
+            "data": {
+              "bouncer_api_key": "Chave de API do bouncer"
+            }
+          }
+        },
+        "error": {
+          "cannot_connect": "Não é possível aceder à instância.",
+          "invalid_auth_bouncer": "O CrowdSec rejeitou esta chave."
+        },
+        "abort": {
+          "entry_not_found": "Esta instância do CrowdSec já não existe."
+        }
+      }
+    },
+    "alerts_truncated": {
+      "title": "Os números de 24h do CrowdSec estão incompletos",
+      "description": "A instância \"{name}\" indica mais alertas num minuto do que uma única consulta devolve ({limit}). Dividir o período não resolveu, por isso \"Alerts 24h\", \"Novos bloqueios 24h\" e as listas de topo estão truncados. Aumenta \"Alertas por consulta\" nas opções da integração."
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "Não foi encontrada nenhuma instância do CrowdSec para {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "A instância do CrowdSec \"{name}\" não está carregada."
+    },
+    "invalid_duration": {
+      "message": "\"{duration}\" não é uma duração de bloqueio utilizável: {error}"
+    },
+    "invalid_ip": {
+      "message": "\"{ip}\" não é um endereço ou intervalo IP válido."
+    },
+    "service_failed": {
+      "message": "O CrowdSec rejeitou o pedido: {error}"
+    }
+  },
+  "services": {
+    "ban_ip": {
+      "name": "Bloquear IP",
+      "description": "Cria uma decisão de bloqueio para um endereço ou intervalo IP. Só para administradores.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Instância",
+          "description": "A instância do CrowdSec à qual a decisão é adicionada."
+        },
+        "ip": {
+          "name": "Endereço IP",
+          "description": "Um único endereço ou intervalo CIDR, p. ex. 192.0.2.10 ou 192.0.2.0/24."
+        },
+        "duration": {
+          "name": "Duração",
+          "description": "Quanto tempo dura o bloqueio, p. ex. 30m, 4h ou 1h30m. O CrowdSec não tem unidade de dias — usa 168h em vez de 7d."
+        },
+        "reason": {
+          "name": "Motivo",
+          "description": "Aparece como cenário em cscli decisions list."
+        }
+      }
+    },
+    "unban_ip": {
+      "name": "Desbloquear IP",
+      "description": "Remove todas as decisões de um endereço ou intervalo IP. Só para administradores.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Instância",
+          "description": "A instância do CrowdSec da qual as decisões são removidas."
+        },
+        "ip": {
+          "name": "Endereço IP",
+          "description": "Um único endereço ou intervalo CIDR."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Atualizar",
+      "description": "Obtém as métricas e os alertas de imediato, em vez de esperar pelo próximo intervalo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Instância",
+          "description": "A instância do CrowdSec a consultar."
+        }
+      }
+    }
+  },
+  "device": {
+    "bouncer": {
+      "name": "{instance} Bouncer {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "reachable": {
+        "name": "Acessível"
+      },
+      "problem": {
+        "name": "Estado"
+      }
+    },
+    "sensor": {
+      "scrape_duration": {
+        "name": "Duração da recolha"
+      },
+      "last_restart": {
+        "name": "Último reinício"
+      },
+      "last_update": {
+        "name": "Última atualização"
+      },
+      "last_alert": {
+        "name": "Último alerta"
+      },
+      "active_decisions": {
+        "name": "Decisões ativas"
+      },
+      "new_bans_24h": {
+        "name": "Novos bloqueios 24h"
+      },
+      "unique_attackers_24h": {
+        "name": "Atacantes únicos 24h"
+      },
+      "top_scenario_24h": {
+        "name": "Cenário principal 24h"
+      },
+      "top_country_24h": {
+        "name": "País principal 24h"
+      },
+      "top_attacker_24h": {
+        "name": "Atacante principal 24h"
+      },
+      "active_buckets": {
+        "name": "Buckets ativos"
+      },
+      "lines_total": {
+        "name": "Linhas processadas"
+      },
+      "lines_per_minute": {
+        "name": "Linhas por minuto"
+      },
+      "parse_error_rate": {
+        "name": "Taxa de erros de análise"
+      },
+      "bouncer_queries_per_minute": {
+        "name": "Consultas de bouncers por minuto"
+      },
+      "active_bouncers": {
+        "name": "Bouncers ativos"
+      }
+    }
+  }
+}
