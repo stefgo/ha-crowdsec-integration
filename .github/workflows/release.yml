@@ -50,8 +50,6 @@ jobs:
     uses: stefgo/release-workflows/.github/workflows/release.yml@v1
     permissions:
       contents: write # release commit, tag and GitHub release
-      issues: write # @semantic-release/github comments on issues ...
-      pull-requests: write # ... and on pull requests
     with:
       dry_run: ${{ inputs.dry_run }}
       bump: ${{ inputs.bump }}
