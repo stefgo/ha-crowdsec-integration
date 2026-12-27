@@ -184,6 +184,7 @@ SEVERITY_ERROR = "error"
 SEVERITY_WARNING = "warning"
 
 PROBLEM_UNREACHABLE = "unreachable"
+PROBLEM_LOGIN_REJECTED = "login-rejected"
 PROBLEM_QUERY_FAILED = "query-failed"
 PROBLEM_NO_LOG_LINES = "no-log-lines"
 PROBLEM_PARSE_ERRORS = "parse-errors"

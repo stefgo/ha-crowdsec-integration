@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+from unittest.mock import patch
+
 import pytest
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.crowdsec.api import (
     ENDPOINT_ALERTS,
@@ -13,11 +17,14 @@ from custom_components.crowdsec.api import (
     CrowdSecConnectionError,
 )
 from custom_components.crowdsec.const import (
+    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     EVENT_NEW_BAN,
     ISSUE_ALERTS_TRUNCATED,
     LOCAL_ORIGINS,
     MAX_DECISION_ROWS,
+    PROBLEM_LOGIN_REJECTED,
+    SEVERITY_ERROR,
 )
 
 from .conftest import make_alert, make_decision
@@ -32,13 +39,74 @@ async def refresh(hass, coordinator):
 # -- Error routing ----------------------------------------------------------
 
 
-async def test_a_rejected_login_asks_for_reauth(hass, loaded_entry, fake_client):
-    """Only the login itself means the credentials are wrong."""
-    coordinator = loaded_entry.runtime_data
-    fake_client.alerts_error = CrowdSecAuthError("nope", ENDPOINT_LAPI)
+REACHABLE = "binary_sensor.crowdsec_reachable"
+STATUS = "binary_sensor.crowdsec_status"
 
-    with pytest.raises(ConfigEntryAuthFailed):
-        await coordinator._async_update_data()
+
+async def pass_interval(hass, freezer):
+    """Let the timer start the next cycle, as opposed to asking for one."""
+    freezer.tick(timedelta(seconds=DEFAULT_SCAN_INTERVAL + 1))
+    async_fire_time_changed(hass)
+    # Home Assistant runs a scheduled refresh as a background task.
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def reauth_flows(hass):
+    return [
+        flow
+        for flow in hass.config_entries.flow.async_progress()
+        if flow["context"]["source"] == SOURCE_REAUTH
+    ]
+
+
+async def test_a_rejected_login_blocks_the_setup(hass, config_entry, fake_client):
+    fake_client.alerts_error = CrowdSecAuthError("nope", ENDPOINT_LAPI)
+    config_entry.add_to_hass(hass)
+    with patch("custom_components.crowdsec.build_client", return_value=fake_client):
+        assert not await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert config_entry.state is ConfigEntryState.SETUP_ERROR
+    assert len(reauth_flows(hass)) == 1
+
+
+async def test_a_rejected_login_is_reported_and_polling_goes_on(
+    hass, loaded_entry, fake_client, freezer
+):
+    """It used to freeze every entity at its last good value."""
+    fake_client.alerts_error = CrowdSecAuthError("nope", ENDPOINT_LAPI)
+    asked = len(fake_client.alert_queries)
+
+    for _ in range(3):
+        await pass_interval(hass, freezer)
+
+    assert len(fake_client.alert_queries) == asked + 3
+    status = hass.states.get(STATUS)
+    assert status.state == "on"
+    assert status.attributes["reasons"] == ["nope"]
+    assert [(p["type"], p["severity"]) for p in status.attributes["problems"]] == [
+        (PROBLEM_LOGIN_REJECTED, SEVERITY_ERROR)
+    ]
+    assert hass.states.get("sensor.crowdsec_new_bans_24h").state == "unavailable"
+    # The metrics endpoint knows no login.
+    assert hass.states.get(REACHABLE).state == "on"
+    assert hass.states.get("sensor.crowdsec_active_decisions").state == "7"
+    assert len(reauth_flows(hass)) == 1
+
+
+async def test_an_accepted_login_clears_the_problem_by_itself(
+    hass, loaded_entry, fake_client, freezer
+):
+    fake_client.alerts_error = CrowdSecAuthError("nope", ENDPOINT_LAPI)
+    await pass_interval(hass, freezer)
+    assert len(reauth_flows(hass)) == 1
+
+    fake_client.alerts_error = None
+    await pass_interval(hass, freezer)
+
+    assert hass.states.get(STATUS).state == "off"
+    assert hass.states.get("sensor.crowdsec_new_bans_24h").state == "0"
+    assert reauth_flows(hass) == []
 
 
 @pytest.mark.parametrize("endpoint", [ENDPOINT_ALERTS, ENDPOINT_DECISIONS])

@@ -70,6 +70,13 @@ compares against to spot stale values.
 
 ## Design decisions
 
+- **A rejected login does not stop the polling.** Raising
+  `ConfigEntryAuthFailed` from a cycle makes Home Assistant schedule no further
+  one, and every entity stays at its last good value. So only setup raises it;
+  a running entry starts the reauth flow itself, reports `login-rejected` and
+  keeps going. The client repeats a rejected login only every
+  `LOGIN_RETRY_SECONDS`, so that it does not look like brute force.
+
 - **Alerts are polled at two speeds.** Only every `alerts_full_interval`
   (default 300 s) does a cycle fetch the whole 24 h window; the others ask for
   the minutes since the last query and merge into the `AlertCache`. The

@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from time import monotonic
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.const import CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -79,6 +79,7 @@ from .const import (
     METRIC_PROCESS_START,
     METRIC_READER_HITS,
     PROBLEM_BOUNCER_IDLE,
+    PROBLEM_LOGIN_REJECTED,
     PROBLEM_NO_BOUNCER_QUERIES,
     PROBLEM_NO_LOG_LINES,
     PROBLEM_PARSE_ERRORS,
@@ -208,6 +209,8 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
         self._per_bouncer: bool | None = None
         self._ignored_bouncers: set[str] = set()
         self._problem_log = ProblemLog()
+        # The message of a login rejected in the current cycle.
+        self._login_error: str | None = None
         # Identifiers of the most recently seen alerts. ``None`` means
         # "nothing seen yet" — then no ban events are fired.
         self._known_alert_ids: set[str] | None = None
@@ -298,6 +301,8 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
         started = monotonic()
         previous = self.data
         data = CrowdSecData()
+        login_was_rejected = self._login_error is not None
+        self._login_error = None
 
         self._sync_bouncer_registry()
 
@@ -338,6 +343,9 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
             data.per_bouncer = bool(self._per_bouncer)
             if data.per_bouncer:
                 data.bouncers = self._bouncers.statuses(self._ignored_bouncers)
+
+        if login_was_rejected and data.alerts_ok:
+            self._dismiss_reauth()
 
         if alerts is not None:
             self._absorb_alerts(alerts, full_alerts, started)
@@ -483,16 +491,33 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
         return None
 
     def _handle_auth_error(self, data: CrowdSecData, err: CrowdSecAuthError) -> None:
-        """Decide whether an access error has to block the entry.
+        """Decide what an access error means for the entry.
 
         Only a rejected login means "wrong credentials" and justifies a reauth
-        dialog. If a single route refuses despite a valid token, the remaining
-        entities keep running — the outage is listed in the problem flag.
+        dialog. If a single route refuses despite a valid token, the outage is
+        merely listed in the problem flag.
+
+        During setup a rejected login blocks the entry. Later on it must not be
+        raised: Home Assistant then stops polling altogether, and every entity
+        stays at its last good value, even once the login works again.
         """
+        entry = self.config_entry
         if err.endpoint == ENDPOINT_LAPI:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            if self.data is None or entry is None:
+                raise ConfigEntryAuthFailed(str(err)) from err
+            self._login_error = str(err)
+            # Does nothing while the dialog is already open.
+            entry.async_start_reauth(self.hass)
         _LOGGER.warning("Access to %s denied: %s", err.endpoint, err)
         data.errors.append(str(err))
+
+    def _dismiss_reauth(self) -> None:
+        """Close the reauth dialog once the old credentials work again."""
+        entry = self.config_entry
+        if entry is None:
+            return
+        for flow in list(entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})):
+            self.hass.config_entries.flow.async_abort(flow["flow_id"])
 
     # -- Evaluation -------------------------------------------------------
 
@@ -861,6 +886,11 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
         """
         problems: list[Problem] = []
 
+        if self._login_error is not None:
+            problems.append(
+                Problem(SEVERITY_ERROR, PROBLEM_LOGIN_REJECTED, self._login_error)
+            )
+
         # Unconditionally: now that ``reachable`` only says the instance
         # answered at all, this flag is the one place a partial outage still
         # surfaces. Tying it to ``reachable`` would let a permanently broken
@@ -880,6 +910,7 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
             problems.extend(
                 Problem(SEVERITY_WARNING, PROBLEM_QUERY_FAILED, error)
                 for error in data.errors
+                if error != self._login_error
             )
 
         if (
@@ -920,7 +951,8 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
         reasons = [*data.errors] + [
             problem.text
             for problem in problems
-            if problem.type not in (PROBLEM_UNREACHABLE, PROBLEM_QUERY_FAILED)
+            if problem.type
+            not in (PROBLEM_UNREACHABLE, PROBLEM_LOGIN_REJECTED, PROBLEM_QUERY_FAILED)
         ]
         if not data.reachable and not data.errors:
             reasons.insert(0, problems[0].text)

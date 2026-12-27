@@ -9,6 +9,7 @@ import json
 import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from time import monotonic
 from typing import Any, NamedTuple
 
 import aiohttp
@@ -33,6 +34,11 @@ _LOGGER = logging.getLogger(__name__)
 # The JWT of the LAPI expires after an hour; renew it shortly before that.
 TOKEN_REFRESH_MARGIN = timedelta(minutes=2)
 TOKEN_FALLBACK_TTL = timedelta(minutes=50)
+
+# How long a rejected login is not repeated. The coordinator keeps polling, and
+# behind a reverse proxy that CrowdSec watches, a failed login per cycle looks
+# like brute force — Home Assistant would end up banned.
+LOGIN_RETRY_SECONDS = 300
 
 # The access paths of an instance. Only ENDPOINT_LAPI — the login itself —
 # means wrong credentials; the others may fail individually without bringing
@@ -159,6 +165,8 @@ class CrowdSecClient:
         self._token: str | None = None
         self._token_expires: datetime | None = None
         self._login_lock = asyncio.Lock()
+        # When the login was last rejected, and with what.
+        self._login_rejected: tuple[float, str] | None = None
         # Set when the decision list was asked for without a bouncer key, the
         # only credential the LAPI hands it to. The coordinator turns it into
         # a repair issue — this module stays free of Home Assistant imports.
@@ -222,6 +230,12 @@ class CrowdSecClient:
             ):
                 return self._token
 
+            if self._login_rejected is not None:
+                rejected_at, message = self._login_rejected
+                if monotonic() - rejected_at < LOGIN_RETRY_SECONDS:
+                    raise CrowdSecAuthError(message, ENDPOINT_LAPI)
+                self._login_rejected = None
+
             payload = {
                 "machine_id": self._machine_id,
                 "password": self._machine_password,
@@ -251,11 +265,12 @@ class CrowdSecClient:
                         len(body),
                     )
                     if response.status in (401, 403):
-                        raise CrowdSecAuthError(
+                        message = (
                             f"LAPI rejected the login (HTTP {response.status}): "
-                            f"{body.strip()[:200]}",
-                            ENDPOINT_LAPI,
+                            f"{body.strip()[:200]}"
                         )
+                        self._login_rejected = (monotonic(), message)
+                        raise CrowdSecAuthError(message, ENDPOINT_LAPI)
                     if response.status != 200:
                         raise CrowdSecConnectionError(
                             f"LAPI login answered with HTTP {response.status}: "

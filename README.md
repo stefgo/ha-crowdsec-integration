@@ -419,6 +419,7 @@ To adjust before use: the service name of the companion app in the notify group
 | `type` | `severity` | When |
 | --- | --- | --- |
 | `unreachable` | error | none of the three queries came through |
+| `login-rejected` | error | CrowdSec no longer accepts the machine's login. The other queries carry on, and the login is tried again at most every five minutes |
 | `query-failed` | warning | one or two of the queries failed — the text is the error |
 | `no-log-lines` | error | no log lines were processed for the configured number of intervals although there were some before — CrowdSec is blind |
 | `parse-errors` | warning | the parse error rate is above the threshold — the log format no longer matches the parser |
@@ -517,6 +518,12 @@ endpoint answers, `New bans (24 h)` and the three `Top …` sensors go
 metrics-derived values keep updating. `Reachable` stays on as long as the
 instance answers anywhere; that a route is stuck is reported by `Status`, whose
 `reasons` attribute names it.
+
+A rejected login — the machine deleted, its password changed — is reported by
+`Status` as `login-rejected`, and Home Assistant asks you to sign in again.
+`Reachable` stays on as long as the metrics endpoint still answers, so build an
+alarm on `Status`, not on `Reachable`. Once CrowdSec accepts the old login
+again, the integration notices within about five minutes and closes the dialog.
 
 The bouncer entities follow the metrics scrape like the other values. What is
 known about a bouncer is kept meanwhile, so a stopped one stays in `problems`.
