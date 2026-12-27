@@ -8,6 +8,37 @@ An entry is put together by the release workflow: the text written by hand in
 are added to the release page and do not belong in an entry. The entries up to
 1.3.5 were written by hand as a whole.
 
+## [1.6.2](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.6.1...v1.6.2) (2026-12-27)
+
+### A rejected login no longer looks like normal operation
+
+If CrowdSec stopped accepting the login — the machine deleted, its password
+changed — every entity stayed at its last good value and polling stopped, until
+the integration was reloaded. Now **Status** turns on with the new reason
+`login-rejected`, the values from the alerts become unavailable, and polling
+goes on. Once the login works again, the integration recovers by itself within
+about five minutes.
+
+The same goes for an unexpected error during polling, which also used to leave
+all values as they were: it is now reported as `update-failed`. A web page in
+place of an answer, from a proxy for example, counts as a failed query.
+
+**Reachable** stays on as long as the metrics endpoint answers. If you have an
+alarm on it, add one on **Status**.
+
+### Only administrators can ban and unban
+
+The cards already required it; the actions `crowdsec.ban_ip` and
+`crowdsec.unban_ip` did not, so any signed-in user could call them. Automations
+keep working. **What to check:** a dashboard button that bans through a script
+now works for administrators only.
+
+### Bug Fixes
+
+* Let only administrators ban and unban through the actions ([071e095](https://github.com/stefgo/ha-crowdsec-integration/commit/071e095460ddfde3ee7055df530295d954384fc2))
+* Report a cycle that breaks off instead of keeping the old values ([6e6ca55](https://github.com/stefgo/ha-crowdsec-integration/commit/6e6ca55232fd77bcf1b0aa50619c146e0f2b2c50))
+* Report a rejected login instead of freezing every entity ([0537618](https://github.com/stefgo/ha-crowdsec-integration/commit/0537618b52b3b3973fb4d9f534bb8fcb7b2d1f05))
+
 ## [1.6.1](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.6.0...v1.6.1) (2026-12-22)
 
 ### Bouncer devices
