@@ -213,6 +213,9 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
         self._problem_log = ProblemLog()
         # The message of a login rejected in the current cycle.
         self._login_error: str | None = None
+        # Whether a reauth dialog was opened and not closed since. Outlives the
+        # cycle, unlike the message: another error may come in between.
+        self._reauth_open = False
         # Identifiers of the most recently seen alerts. ``None`` means
         # "nothing seen yet" — then no ban events are fired.
         self._known_alert_ids: set[str] | None = None
@@ -342,7 +345,6 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
         started = monotonic()
         previous = self.data
         data = CrowdSecData()
-        login_was_rejected = self._login_error is not None
         self._login_error = None
 
         self._sync_bouncer_registry()
@@ -385,7 +387,7 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
             if data.per_bouncer:
                 data.bouncers = self._bouncers.statuses(self._ignored_bouncers)
 
-        if login_was_rejected and data.alerts_ok:
+        if self._reauth_open and data.alerts_ok and self._login_error is None:
             self._dismiss_reauth()
 
         if alerts is not None:
@@ -549,11 +551,13 @@ class CrowdSecCoordinator(DataUpdateCoordinator[CrowdSecData]):
             self._login_error = str(err)
             # Does nothing while the dialog is already open.
             entry.async_start_reauth(self.hass)
+            self._reauth_open = True
         _LOGGER.warning("Access to %s denied: %s", err.endpoint, err)
         data.errors.append(str(err))
 
     def _dismiss_reauth(self) -> None:
         """Close the reauth dialog once the old credentials work again."""
+        self._reauth_open = False
         entry = self.config_entry
         if entry is None:
             return

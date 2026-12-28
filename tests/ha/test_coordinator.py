@@ -110,6 +110,31 @@ async def test_an_accepted_login_clears_the_problem_by_itself(
     assert reauth_flows(hass) == []
 
 
+@pytest.mark.parametrize(
+    "between", [CrowdSecConnectionError("timeout"), RuntimeError("bug")]
+)
+async def test_an_error_in_between_does_not_keep_the_dialog_open(
+    hass, loaded_entry, fake_client, freezer, between
+):
+    """CrowdSec restarted to repair the login, for example."""
+    fake_client.alerts_error = CrowdSecAuthError("nope", ENDPOINT_LAPI)
+    await pass_interval(hass, freezer)
+    fake_client.alerts_error = between
+    for _ in range(2):
+        await pass_interval(hass, freezer)
+    # Nothing says yet that the login works again.
+    assert len(reauth_flows(hass)) == 1
+
+    fake_client.alerts_error = None
+    await pass_interval(hass, freezer)
+    assert reauth_flows(hass) == []
+
+    # And a second rejection asks again.
+    fake_client.alerts_error = CrowdSecAuthError("nope", ENDPOINT_LAPI)
+    await pass_interval(hass, freezer)
+    assert len(reauth_flows(hass)) == 1
+
+
 @pytest.mark.parametrize("endpoint", [ENDPOINT_ALERTS, ENDPOINT_DECISIONS])
 async def test_a_single_denied_route_keeps_the_entry_alive(
     hass, loaded_entry, fake_client, endpoint

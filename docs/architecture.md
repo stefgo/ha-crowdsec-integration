@@ -75,7 +75,9 @@ compares against to spot stale values.
   one, and every entity stays at its last good value. So only setup raises it;
   a running entry starts the reauth flow itself, reports `login-rejected` and
   keeps going. The client repeats a rejected login only every
-  `LOGIN_RETRY_SECONDS`, so that it does not look like brute force.
+  `LOGIN_RETRY_SECONDS`, so that it does not look like brute force. Whether the
+  dialog is open is remembered across cycles (`_reauth_open`): another error may
+  come between the rejection and the recovery that closes it.
 
 - **Alerts are polled at two speeds.** Only every `alerts_full_interval`
   (default 300 s) does a cycle fetch the whole 24 h window; the others ask for

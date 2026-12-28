@@ -529,7 +529,8 @@ A rejected login — the machine deleted, its password changed — is reported b
 `Status` as `login-rejected`, and Home Assistant asks you to sign in again.
 `Reachable` stays on as long as the metrics endpoint still answers, so build an
 alarm on `Status`, not on `Reachable`. Once CrowdSec accepts the old login
-again, the integration notices within about five minutes and closes the dialog.
+again, the integration notices within about five minutes and closes the dialog,
+even if another error came in between.
 
 The bouncer entities follow the metrics scrape like the other values. What is
 known about a bouncer is kept meanwhile, so a stopped one stays in `problems`.
