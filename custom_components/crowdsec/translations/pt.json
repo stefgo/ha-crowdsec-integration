@@ -73,7 +73,7 @@
           "alerts_full_interval": "Atualização completa dos alertas (segundos)"
         },
         "data_description": {
-          "timeout": "Tem de ser inferior ao intervalo de consulta. Aumenta-o se aceder à instância por VPN ou por um proxy lento.",
+          "timeout": "Tem de ser inferior ao intervalo de consulta. Aumenta-o se acederes à instância por VPN ou por um proxy lento.",
           "no_lines_intervals": "Quantos ciclos seguidos o CrowdSec pode passar sem processar linhas de registo antes de o Estado o indicar como cego. Uma instância calma precisa de alguns; com o intervalo de consulta predefinido, um ciclo é um minuto.",
           "alerts_limit": "Tamanho de uma única consulta de alertas. Se for atingido, o período é dividido e consultado novamente, para os números de 24h ficarem completos. Valores muito altos tornam todos os ciclos mais lentos.",
           "alerts_full_interval": "Com que frequência todo o período de 24h é obtido novamente. Entretanto, cada ciclo só pede os minutos desde o anterior, por isso um novo bloqueio continua a ser detetado de imediato — isto só controla a carga que a instância recebe."
@@ -109,7 +109,7 @@
     },
     "alerts_truncated": {
       "title": "Os números de 24h do CrowdSec estão incompletos",
-      "description": "A instância \"{name}\" indica mais alertas num minuto do que uma única consulta devolve ({limit}). Dividir o período não resolveu, por isso \"Alerts 24h\", \"Novos bloqueios 24h\" e as listas de topo estão truncados. Aumenta \"Alertas por consulta\" nas opções da integração."
+      "description": "A instância \"{name}\" indica mais alertas num minuto do que uma única consulta devolve ({limit}). Dividir o período não resolveu, por isso \"Alertas 24h\", \"Novos bloqueios 24h\" e as listas dos principais estão truncados. Aumenta \"Alertas por consulta\" nas opções da integração."
     }
   },
   "exceptions": {
