@@ -9,9 +9,3 @@ dev keeps the text; the stable release from main empties this file again.
 
 Nothing inside an HTML comment is published.
 -->
-
-### The sign-in dialog closes reliably
-
-After a rejected login Home Assistant asks you to sign in again. Once CrowdSec
-accepts the old login, that dialog closes by itself. It stayed open if another
-error came in between, a timeout while CrowdSec restarted for example.

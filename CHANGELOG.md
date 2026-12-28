@@ -8,6 +8,22 @@ An entry is put together by the release workflow: the text written by hand in
 are added to the release page and do not belong in an entry. The entries up to
 1.3.5 were written by hand as a whole.
 
+## [1.6.3](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.6.2...v1.6.3) (2026-12-28)
+
+### The sign-in dialog closes reliably
+
+After a rejected login Home Assistant asks you to sign in again. Once CrowdSec
+accepts the old login, that dialog closes by itself. It stayed open if another
+error came in between, a timeout while CrowdSec restarted for example.
+
+### Features
+
+* Add European Portuguese translation ([#52](https://github.com/stefgo/ha-crowdsec-integration/issues/52)) ([75f2e30](https://github.com/stefgo/ha-crowdsec-integration/commit/75f2e302e94a2e5679a2c144d10d3ca3ec2278b2))
+
+### Bug Fixes
+
+* Close the reauth dialog even after another error in between ([307b4e6](https://github.com/stefgo/ha-crowdsec-integration/commit/307b4e68daa095505617c603c74e1e07f500dac4))
+
 ## [1.6.2](https://github.com/stefgo/ha-crowdsec-integration/compare/v1.6.1...v1.6.2) (2026-12-27)
 
 ### A rejected login no longer looks like normal operation
