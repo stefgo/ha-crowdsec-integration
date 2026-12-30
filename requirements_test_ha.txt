@@ -10,4 +10,4 @@ home-assistant-frontend
 # habluetooth 10 dropped recover_adapter, which the plugin's fixtures patch.
 # Remove once this is fixed:
 # https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/issues/263
-habluetooth<10
+habluetooth<11
